@@ -47,7 +47,7 @@ A **Próbaüzem** induláskor be van kapcsolva: ilyenkor semmi nem fut le, a nap
 
 ## Önfrissítés beállítása (egyszer)
 
-1. `cargo install rsign2`, majd `rsign generate -W -p gm.pub -s gm.key`
+1. `cargo install rsign2 --version 0.7.0 --locked`, majd `rsign generate -E -W -p gm.pub -s gm.key` (a `-E` kötelező: a launcher csak Ed25519 aláírást ellenőriz)
 2. GitHub repó → Settings → Secrets and variables → Actions:
    - Secret `GM_SECRET_KEY`: a `gm.key` teljes tartalma
    - Variable `GM_PUBKEY`: a `gm.pub` második sora
