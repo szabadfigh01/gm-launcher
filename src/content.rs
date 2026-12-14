@@ -116,7 +116,11 @@ pub fn load(root: &Path) -> Catalog {
         .sort_by(|a, b| (a.order, &a.name).cmp(&(b.order, &b.name)));
 
     if let Ok(entries) = fs::read_dir(debloat_dir(root).join("Tools")) {
-        for dir in entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
+        for dir in entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_dir() && !file_name(p).starts_with('_'))
+        {
             let update = dir.join("update.ps1");
             cat.tools.push(Tool {
                 name: file_name(&dir),
@@ -239,6 +243,17 @@ mod tests {
         assert!(wildcard("a*b*c", "axxbyyc"));
         assert!(!wildcard("QGIS-*.msi", "QGIS.exe"));
         assert!(!wildcard("ab*ba", "aba"));
+    }
+
+    #[test]
+    fn backup_folder_is_not_a_tool() {
+        let root = std::env::temp_dir().join(format!("gm-tools-{}", std::process::id()));
+        for dir in ["Win11Debloat", "_backup"] {
+            fs::create_dir_all(root.join("Debloat/Tools").join(dir)).unwrap();
+        }
+        let tools: Vec<String> = load(&root).tools.into_iter().map(|t| t.name).collect();
+        let _ = fs::remove_dir_all(&root);
+        assert_eq!(tools, ["Win11Debloat"]);
     }
 
     #[test]
