@@ -23,7 +23,7 @@ jobs:
         env:
           GM_SECRET_KEY: ${{ secrets.GM_SECRET_KEY }}
         run: |
-          cargo install rsign2
+          cargo install rsign2 --version 0.7.0 --locked
           Set-Content key.sec $env:GM_SECRET_KEY
           rsign sign -W -s key.sec -t "gm-launcher $env:GITHUB_REF_NAME" -x target/release/gm-launcher.exe.minisig target/release/gm-launcher.exe
           Remove-Item key.sec
