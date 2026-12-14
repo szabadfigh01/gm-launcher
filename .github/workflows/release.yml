@@ -1,0 +1,34 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      GM_REPO: ${{ github.repository }}
+      GM_PUBKEY: ${{ vars.GM_PUBKEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: A tag és a Cargo.toml verziója egyezzen
+        shell: pwsh
+        run: |
+          if (-not (Select-String -Path Cargo.toml -SimpleMatch "version = `"$($env:GITHUB_REF_NAME.TrimStart('v'))`"" -Quiet)) { throw "Verzióeltérés: $env:GITHUB_REF_NAME" }
+      - run: cargo test
+      - run: cargo build --release
+      - name: Aláírás
+        shell: pwsh
+        env:
+          GM_SECRET_KEY: ${{ secrets.GM_SECRET_KEY }}
+        run: |
+          cargo install rsign2
+          Set-Content key.sec $env:GM_SECRET_KEY
+          rsign sign -W -s key.sec -t "gm-launcher $env:GITHUB_REF_NAME" -x target/release/gm-launcher.exe.minisig target/release/gm-launcher.exe
+          Remove-Item key.sec
+      - name: Kiadás
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME target/release/gm-launcher.exe target/release/gm-launcher.exe.minisig --generate-notes
